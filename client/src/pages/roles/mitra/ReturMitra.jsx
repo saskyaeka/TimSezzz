@@ -31,10 +31,15 @@ export default function ReturMitra({ data, user, partner, refreshData }) {
       });
     }
 
+    if (user?.role !== 'partner') {
+      return setMsg({
+        kind: 'bad',
+        text: 'Mode Pemilik (Hanya Tinjauan): Pengajuan retur hanya dapat dikirim oleh akun Mitra terkait.',
+      });
+    }
+
     try {
-      if (user?.role === 'partner') {
-        await erpService.createPartnerClaim({ quantity: q });
-      }
+      await erpService.createPartnerClaim({ quantity: q });
 
       setMsg({ kind: 'good', text: 'Retur berhasil dikirim ke database. Menunggu konfirmasi pemilik.' });
       setQty('');
@@ -48,6 +53,11 @@ export default function ReturMitra({ data, user, partner, refreshData }) {
     <div className="grid g2">
       <form className="panel" onSubmit={send} noValidate>
         <h2>Retur bakpau tidak terjual</h2>
+        {user?.role !== 'partner' && (
+          <div className="msg warn" style={{ margin: '6px 0 12px' }}>
+            Mode Pemilik: Anda hanya meninjau data gerai. Pengajuan retur hanya dapat diproses oleh akun Mitra terkait.
+          </div>
+        )}
         <p className="muted small" style={{ margin: '4px 0 12px' }}>
           Isi jumlah bakpau yang tidak terjual dan dikembalikan ke pemilik. Tagihan hanya dihitung
           dari bakpau yang terjual.

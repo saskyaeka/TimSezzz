@@ -25,6 +25,17 @@ export default function KurirView({ tab, data, notify, refreshData }) {
   const need = inTransit(data);
   const cold = coldStock(data);
 
+  // Klaim rute pengiriman ke kurir aktif
+  const claimManifest = async (manifestId) => {
+    try {
+      await erpService.claimManifest(manifestId);
+      notify('Manifes berhasil ditugaskan ke akun Anda');
+      if (typeof refreshData === 'function') refreshData();
+    } catch (err) {
+      notify(err.message || 'Gagal mengklaim manifes');
+    }
+  };
+
   // Konfirmasi serah terima: stok cold storage berkurang, stok gerai bertambah
   const confirmDelivery = async (m, proof) => {
     const partner = findPartner(data, m.p);
@@ -83,20 +94,29 @@ export default function KurirView({ tab, data, notify, refreshData }) {
                         {m.done ? (
                           <span className="pill good">Terkirim</span>
                         ) : (
-                          <button
-                            type="button"
-                            className="btn sm primary"
-                            onClick={() => setOpenId(open ? null : m.id)}
-                          >
-                            {open ? 'Tutup' : 'Serah terima'}
-                          </button>
+                          <>
+                            {!m.courier_email && (
+                              <button
+                                type="button"
+                                className="btn sm"
+                                onClick={() => claimManifest(m.id)}
+                              >
+                                Klaim tugas
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              className="btn sm primary"
+                              onClick={() => setOpenId(open ? null : m.id)}
+                            >
+                              {open ? 'Tutup' : 'Serah terima'}
+                            </button>
+                          </>
                         )}
                       </div>
                     </div>
                     {open && !m.done && (
                       <PodForm
-                        qty={m.qty}
-                        coldAvailable={cold}
                         onConfirm={(proof) => confirmDelivery(m, proof)}
                       />
                     )}

@@ -8,10 +8,6 @@ export const authService = {
   login(credentials) {
     return apiClient('/auth/login', { body: credentials });
   },
-
-  getCurrentUser() {
-    return apiClient('/auth/me');
-  },
 };
 
 export default authService;

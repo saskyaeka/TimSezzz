@@ -46,6 +46,17 @@ export default function DashboardPage() {
   const [toast, setToast] = useState('');
   const closeToast = useCallback(() => setToast(''), []);
 
+  // State untuk menampilkan / menyembunyikan navbar
+  const [navbarOpen, setNavbarOpen] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return window.innerWidth > 900;
+    }
+    return true;
+  });
+
+  const toggleNavbar = () => setNavbarOpen((prev) => !prev);
+  const closeNavbar = () => setNavbarOpen(false);
+
   // [INTEGRASI BACKEND: Sinkronisasi data riil dari PostgreSQL ke dashboard]
   const userRole = user?.role;
   const refreshData = useCallback(async () => {
@@ -88,7 +99,12 @@ export default function DashboardPage() {
   const tab = tabs[activeRole] ?? 0;
 
   return (
-    <div className="app">
+    <div className={`app ${navbarOpen ? '' : 'navbar-hidden'}`}>
+      <div
+        className={`navbar-backdrop ${navbarOpen ? 'active' : ''}`}
+        onClick={closeNavbar}
+        aria-hidden="true"
+      />
       <Navbar
         user={user}
         allowedRoles={allowedRoles}
@@ -96,16 +112,47 @@ export default function DashboardPage() {
         onSelectRole={setActiveRole}
         onLogout={handleLogout}
         onToggleTheme={toggleTheme}
+        isOpen={navbarOpen}
+        onClose={closeNavbar}
       />
       <main>
-        <div className="top">
-          <div>
-            <h1>{ROLES[activeRole].label}</h1>
-            <p>{ROLE_HEADS[activeRole]}</p>
+        <div className="top-header-bar">
+          <div className="top-header-left">
+            <button
+              type="button"
+              className="navbar-toggle-btn"
+              onClick={toggleNavbar}
+              aria-label={navbarOpen ? 'Sembunyikan menu navigasi' : 'Tampilkan menu navigasi'}
+              title={navbarOpen ? 'Sembunyikan menu navigasi' : 'Tampilkan menu navigasi'}
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+              </svg>
+              <span className="navbar-toggle-text">
+                {navbarOpen ? 'Sembunyikan Navigasi' : 'Tampilkan Navigasi'}
+              </span>
+            </button>
+            <div className="top-header-title">
+              <h1>{ROLES[activeRole]?.label}</h1>
+              <p>{ROLE_HEADS[activeRole]}</p>
+            </div>
           </div>
         </div>
+
         <div className="tabs" role="tablist">
-          {ROLES[activeRole].tabs.map((name, i) => (
+          {ROLES[activeRole]?.tabs.map((name, i) => (
             <button
               key={name}
               type="button"
@@ -125,15 +172,17 @@ export default function DashboardPage() {
           ))}
         </div>
         <div className="stack" role="tabpanel">
-          <View
-            tab={tab}
-            data={data}
-            setData={setData}
-            notify={setToast}
-            user={user}
-            refreshData={refreshData}
-            goTab={(i) => setTabs({ ...tabs, [activeRole]: i })}
-          />
+          {View && (
+            <View
+              tab={tab}
+              data={data}
+              setData={setData}
+              notify={setToast}
+              user={user}
+              refreshData={refreshData}
+              goTab={(i) => setTabs({ ...tabs, [activeRole]: i })}
+            />
+          )}
         </div>
       </main>
       <Toast message={toast} onClose={closeToast} />
