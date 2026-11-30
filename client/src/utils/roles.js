@@ -9,7 +9,7 @@ export const ROLES = {
   produksi: {
     label: 'Produksi & gudang',
     sub: 'Bahan, resep, batch',
-    tabs: ['Bahan baku', 'Produksi (SPK)', 'Batch & kedaluwarsa', 'Catatan pengurangan'],
+    tabs: ['Bahan baku', 'Resep & BOM', 'Produksi (SPK)', 'Batch & kedaluwarsa', 'Catatan pengurangan'],
   },
   kasir: {
     label: 'Kasir',

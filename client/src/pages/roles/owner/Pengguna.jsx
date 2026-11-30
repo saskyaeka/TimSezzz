@@ -15,6 +15,16 @@ const ALL_ROLES = ['owner', 'kitchen', 'pos', 'courier', 'partner'];
 const NEW_ROLES = ['pos', 'kitchen', 'courier', 'partner'];
 const roleLabel = (role) => ROLES[areaOf(role)]?.label || role;
 
+const PARTNER_TYPES = [
+  'Kedai kopi',
+  'Kantin sekolah',
+  'Kantin perkantoran',
+  'Minimarket lokal',
+  'Toko oleh-oleh',
+];
+
+const PARTNER_ZONES = ['Zona Selatan', 'Zona Pusat', 'Zona Utara', 'Zona Timur'];
+
 // Hak akses per peran: 1 = boleh, 0 = tidak, teks = catatan
 const MATRIX = [
   ['Ringkasan, konfirmasi retur, settlement, aset', [1, 0, 0, 0, 0]],
@@ -27,13 +37,20 @@ const MATRIX = [
 
 // Tab 6: Pengguna (buat akun, atur peran, aktifkan atau nonaktifkan)
 export default function Pengguna({ data, setData, notify, user, refreshData }) {
-  const firstPartner = data.partners[0]?.id ?? '';
+  const [partnerMode, setPartnerMode] = useState('existing'); // 'existing' | 'new'
+  const [newPartner, setNewPartner] = useState({
+    name: '',
+    type: 'Kedai kopi',
+    zone: 'Zona Selatan',
+    pin: '1234',
+  });
+
   const [form, setForm] = useState({
     name: '',
     email: '',
     password: '',
     role: 'pos',
-    partner: firstPartner,
+    partner: data.partners[0]?.id ?? '',
   });
   const [msg, setMsg] = useState(null); // { text, kind }
   const [submitting, setSubmitting] = useState(false);
@@ -56,11 +73,52 @@ export default function Pengguna({ data, setData, notify, user, refreshData }) {
     if (!/[A-Za-z]/.test(form.password) || !/\d/.test(form.password))
       return fail('Kata sandi harus mengandung kombinasi huruf dan angka.');
     if (!NEW_ROLES.includes(form.role)) return fail('Pilih peran.');
-    if (form.role === 'partner' && !form.partner) {
-      return fail('Pilih gerai untuk akun mitra.');
-    }
     if (data.users.some((u) => u.email === email)) {
       return fail('Email ini sudah dipakai akun lain.');
+    }
+
+    const defaultPartnerId = data.partners[0]?.id || '';
+    let assignedPartnerId = form.partner || defaultPartnerId;
+
+    // Validasi penautan atau pendaftaran gerai baru untuk mitra
+    if (form.role === 'partner') {
+      const isCreatingNew = data.partners.length === 0 || partnerMode === 'new';
+      if (isCreatingNew) {
+        const geraiName = newPartner.name.trim();
+        const pin = newPartner.pin.trim() || '1234';
+        if (geraiName.length < 3) {
+          return fail('Isi nama gerai mitra baru, minimal 3 karakter.');
+        }
+        if (!/^\d{4}$/.test(pin)) {
+          return fail('PIN gerai harus 4 angka.');
+        }
+
+        // Simpan gerai baru terlebih dahulu ke database PostgreSQL
+        try {
+          const partnerRes = await erpService.createPartner({
+            name: geraiName,
+            type: newPartner.type,
+            zone: newPartner.zone,
+            pin,
+            initialQty: 0,
+          });
+          const createdPartner = partnerRes?.data?.partner;
+          if (!createdPartner?.id) {
+            return fail('Gagal menyimpan data gerai baru ke server.');
+          }
+          assignedPartnerId = createdPartner.id;
+          setData((d) => ({
+            ...d,
+            partners: [...d.partners, { ...createdPartner, sent: 0, sold: 0, returned: 0 }],
+          }));
+        } catch (partnerErr) {
+          return fail(partnerErr.message || 'Gagal mendaftarkan gerai baru ke database.');
+        }
+      } else {
+        if (!assignedPartnerId) {
+          return fail('Pilih gerai untuk akun mitra dari daftar pilihan.');
+        }
+      }
     }
 
     setSubmitting(true);
@@ -71,7 +129,7 @@ export default function Pengguna({ data, setData, notify, user, refreshData }) {
         email,
         password: form.password,
         role: form.role,
-        partnerId: form.role === 'partner' ? form.partner : undefined,
+        partnerId: form.role === 'partner' ? assignedPartnerId : undefined,
       });
 
       const newUser = res?.data?.user || {
@@ -79,7 +137,7 @@ export default function Pengguna({ data, setData, notify, user, refreshData }) {
         name,
         role: form.role,
         status: 'aktif',
-        partner_id: form.partner,
+        partner_id: assignedPartnerId,
       };
 
       setData((d) =>
@@ -95,8 +153,24 @@ export default function Pengguna({ data, setData, notify, user, refreshData }) {
         refreshData();
       }
 
-      setForm({ name: '', email: '', password: '', role: 'pos', partner: firstPartner });
-      setMsg({ kind: 'good', text: `Akun ${name} berhasil dibuat dan tersimpan di database! Email: ${email}` });
+      setForm({
+        name: '',
+        email: '',
+        password: '',
+        role: 'pos',
+        partner: data.partners[0]?.id ?? '',
+      });
+      setNewPartner({
+        name: '',
+        type: 'Kedai kopi',
+        zone: 'Zona Selatan',
+        pin: '1234',
+      });
+      setPartnerMode('existing');
+      setMsg({
+        kind: 'good',
+        text: `Akun ${name} (${roleLabel(form.role)}) berhasil dibuat dan tersimpan di database! Email: ${email}`,
+      });
     } catch (err) {
       setMsg({ kind: 'bad', text: err.message || 'Gagal menyimpan akun ke database.' });
     } finally {
@@ -107,13 +181,14 @@ export default function Pengguna({ data, setData, notify, user, refreshData }) {
   // [INTEGRASI BACKEND: Mengubah peran akun di database PostgreSQL via PATCH /api/owner/users/:email]
   const changeRole = async (u, role) => {
     try {
+      const defaultPartner = data.partners[0]?.id || null;
       await erpService.updateUser(u.email, {
         role,
-        partnerId: role === 'partner' ? (u.partner || u.partner_id || firstPartner) : null,
+        partnerId: role === 'partner' ? (u.partner || u.partner_id || defaultPartner) : null,
       });
       updateUser(u.email, (x) => {
         const next = { ...x, role };
-        if (role === 'partner') next.partner = x.partner || firstPartner;
+        if (role === 'partner') next.partner = x.partner || defaultPartner;
         else delete next.partner;
         return next;
       });
@@ -138,8 +213,16 @@ export default function Pengguna({ data, setData, notify, user, refreshData }) {
 
   // [INTEGRASI BACKEND: Mengaktifkan atau menonaktifkan akun di database via PATCH /api/owner/users/:email]
   const setStatus = async (u, status) => {
+    const assignedPartner = u.partner || u.partner_id;
+    if (status === 'aktif' && u.role === 'partner' && !assignedPartner) {
+      return notify('Pilih gerai terlebih dahulu pada kolom gerai sebelum mengaktifkan akun mitra.');
+    }
     try {
-      await erpService.updateUser(u.email, { status });
+      const payload = { status };
+      if (u.role === 'partner' && assignedPartner) {
+        payload.partnerId = assignedPartner;
+      }
+      await erpService.updateUser(u.email, payload);
       updateUser(u.email, (x) => ({ ...x, status }));
       notify(status === 'aktif' ? `${u.name} diaktifkan di database` : `${u.name} dinonaktifkan di database`);
       if (typeof refreshData === 'function') refreshData();
@@ -150,15 +233,15 @@ export default function Pengguna({ data, setData, notify, user, refreshData }) {
 
   return (
     <>
-      <form className="panel" style={{ maxWidth: 640 }} onSubmit={create} noValidate>
+      <form className="panel" style={{ maxWidth: 680 }} onSubmit={create} noValidate>
         <h2>Buat akun baru</h2>
-        <p className="muted small" style={{ margin: '4px 0 12px' }}>
-          Akun langsung tersimpan di database dan berstatus aktif. Berikan email dan kata sandi ini kepada staf terkait.
+        <p className="muted small" style={{ margin: '4px 0 14px' }}>
+          Akun langsung tersimpan di database PostgreSQL dan berstatus aktif. Berikan email dan kata sandi ini kepada staf atau mitra terkait.
         </p>
         <div className="grid g2">
           <div className="field">
             <label htmlFor="uaName">Nama lengkap</label>
-            <input id="uaName" autoComplete="off" value={form.name} onChange={setField('name')} />
+            <input id="uaName" autoComplete="off" value={form.name} onChange={setField('name')} placeholder="Nama pengguna" />
           </div>
           <div className="field">
             <label htmlFor="uaEmail">Email</label>
@@ -168,16 +251,18 @@ export default function Pengguna({ data, setData, notify, user, refreshData }) {
               autoComplete="off"
               value={form.email}
               onChange={setField('email')}
+              placeholder="nama@usaha.id"
             />
           </div>
           <div className="field">
-            <label htmlFor="uaPass">Kata sandi (minimal 8 karakter, huruf & angka)</label>
+            <label htmlFor="uaPass">Kata sandi (min. 8 karakter, huruf & angka)</label>
             <input
               id="uaPass"
               type="password"
               autoComplete="new-password"
               value={form.password}
               onChange={setField('password')}
+              placeholder="••••••••"
             />
           </div>
           <div className="field">
@@ -190,24 +275,126 @@ export default function Pengguna({ data, setData, notify, user, refreshData }) {
               ))}
             </select>
           </div>
-          {form.role === 'partner' && (
-            <div className="field">
-              <label htmlFor="uaPartner">Gerai</label>
-              <select id="uaPartner" value={form.partner} onChange={setField('partner')}>
-                {data.partners.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
         </div>
+
+        {/* Bagian Penautan atau Pembuatan Gerai Khusus Mitra */}
+        {form.role === 'partner' && (
+          <div className="partner-selection-box">
+            <div className="row sp" style={{ marginBottom: 10 }}>
+              <label style={{ fontWeight: 600, color: 'var(--ink)', margin: 0, fontSize: '14px' }}>
+                Gerai Mitra
+              </label>
+              {data.partners.length > 0 && (
+                <div className="partner-mode-toggle">
+                  <button
+                    type="button"
+                    className={`btn sm ${partnerMode === 'existing' ? 'primary' : ''}`}
+                    onClick={() => setPartnerMode('existing')}
+                  >
+                    Pilih Gerai Terdaftar
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn sm ${partnerMode === 'new' ? 'primary' : ''}`}
+                    onClick={() => setPartnerMode('new')}
+                  >
+                    + Buat Gerai Baru
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {data.partners.length === 0 || partnerMode === 'new' ? (
+              <div className="new-partner-panel">
+                {data.partners.length === 0 ? (
+                  <div className="msg warn small" style={{ marginBottom: 12 }}>
+                    Belum ada gerai terdaftar di database. Anda dapat langsung mengisikan data gerai baru di bawah ini untuk ditautkan ke akun mitra ini:
+                  </div>
+                ) : (
+                  <div className="small muted" style={{ marginBottom: 10 }}>
+                    Isi detail gerai baru di bawah ini. Gerai akan otomatis disimpan ke database dan ditautkan ke akun ini:
+                  </div>
+                )}
+                <div className="grid g2">
+                  <div className="field">
+                    <label htmlFor="npName">Nama Gerai Baru *</label>
+                    <input
+                      id="npName"
+                      placeholder="Contoh: Kedai Kopi Berkah"
+                      value={newPartner.name}
+                      onChange={(e) => setNewPartner({ ...newPartner, name: e.target.value })}
+                    />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="npType">Jenis Gerai</label>
+                    <select
+                      id="npType"
+                      value={newPartner.type}
+                      onChange={(e) => setNewPartner({ ...newPartner, type: e.target.value })}
+                    >
+                      {PARTNER_TYPES.map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="field">
+                    <label htmlFor="npZone">Zona Pengantaran</label>
+                    <select
+                      id="npZone"
+                      value={newPartner.zone}
+                      onChange={(e) => setNewPartner({ ...newPartner, zone: e.target.value })}
+                    >
+                      {PARTNER_ZONES.map((z) => (
+                        <option key={z} value={z}>
+                          {z}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="field">
+                    <label htmlFor="npPin">PIN Gerai (4 Angka)</label>
+                    <input
+                      id="npPin"
+                      inputMode="numeric"
+                      maxLength={4}
+                      placeholder="1234"
+                      value={newPartner.pin}
+                      onChange={(e) => setNewPartner({ ...newPartner, pin: e.target.value })}
+                    />
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="field" style={{ margin: 0 }}>
+                <label htmlFor="uaPartner">Pilih Gerai dari Daftar</label>
+                <select
+                  id="uaPartner"
+                  value={form.partner || (data.partners.length > 0 ? data.partners[0].id : '')}
+                  onChange={setField('partner')}
+                >
+                  <option value="">-- Pilih gerai mitra --</option>
+                  {data.partners.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} ({p.type} · {p.zone})
+                    </option>
+                  ))}
+                </select>
+                <div className="small muted" style={{ marginTop: 6 }}>
+                  Pilih gerai yang akan dikelola oleh akun mitra ini. Jika gerai belum ada, klik <b>+ Buat Gerai Baru</b> di atas.
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         {msg && (
           <div className={`msg ${msg.kind}`} role="alert">
             {msg.text}
           </div>
         )}
+
         <button type="submit" className="btn primary" disabled={submitting}>
           {submitting ? 'Menyimpan ke database...' : 'Buat akun'}
         </button>
@@ -215,8 +402,8 @@ export default function Pengguna({ data, setData, notify, user, refreshData }) {
 
       <div className="panel">
         <h2>Pengguna Terdaftar</h2>
-        <p className="muted small" style={{ margin: '4px 0 8px' }}>
-          Data diambil langsung dari tabel pengguna di PostgreSQL. Atur peran dan aktifkan/nonaktifkan akun.
+        <p className="muted small" style={{ margin: '4px 0 12px' }}>
+          Data diambil langsung dari tabel pengguna di PostgreSQL. Atur peran dan aktifkan/nonaktifkan akun staf atau mitra.
         </p>
         <div className="scroll">
           <table>
@@ -260,19 +447,23 @@ export default function Pengguna({ data, setData, notify, user, refreshData }) {
                     </td>
                     <td>
                       {u.role === 'partner' ? (
-                        <select
-                          className="mini"
-                          value={u.partner || u.partner_id || ''}
-                          aria-label={`Gerai ${u.name}`}
-                          onChange={(e) => changePartner(u, e.target.value)}
-                        >
-                          <option value="">-- Pilih gerai --</option>
-                          {data.partners.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.name}
-                            </option>
-                          ))}
-                        </select>
+                        data.partners.length > 0 ? (
+                          <select
+                            className="mini"
+                            value={u.partner || u.partner_id || ''}
+                            aria-label={`Gerai ${u.name}`}
+                            onChange={(e) => changePartner(u, e.target.value)}
+                          >
+                            <option value="">-- Pilih gerai --</option>
+                            {data.partners.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.name}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <span className="small muted">Belum ada gerai</span>
+                        )
                       ) : (
                         <span className="muted">—</span>
                       )}

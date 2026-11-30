@@ -7,7 +7,7 @@ function stopStream(ref) {
 }
 
 // Bukti serah terima (e-POD): foto langsung dari kamera, koordinat GPS, lalu konfirmasi
-export default function PodForm({ onConfirm, coldAvailable, qty }) {
+export default function PodForm({ onConfirm }) {
   const [photo, setPhoto] = useState('');
   const [photoAt, setPhotoAt] = useState('');
   const [camOn, setCamOn] = useState(false);
@@ -101,8 +101,6 @@ export default function PodForm({ onConfirm, coldAvailable, qty }) {
 
   const confirm = () => {
     if (!photo) return setMsg('Ambil foto langsung dari kamera dulu sebelum konfirmasi.');
-    if (qty > coldAvailable)
-      return setMsg(`Cold storage hanya ${coldAvailable} butir. Muatan tidak cukup.`);
     stopStream(streamRef);
 
     let latitude = null;

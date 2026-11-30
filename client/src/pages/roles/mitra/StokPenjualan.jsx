@@ -25,10 +25,15 @@ export default function StokPenjualan({ data, setData, user, partner, goTab, ref
       });
     }
 
+    if (user?.role !== 'partner') {
+      return setMsg({
+        kind: 'bad',
+        text: 'Mode Pemilik (Hanya Tinjauan): Laporan penjualan hanya dapat dikirim secara resmi oleh akun Mitra pemilik gerai.',
+      });
+    }
+
     try {
-      if (user.role === 'partner') {
-        await erpService.createPartnerSale(q);
-      }
+      await erpService.createPartnerSale(q);
 
       setData((d) =>
         addLog(
@@ -77,6 +82,11 @@ export default function StokPenjualan({ data, setData, user, partner, goTab, ref
       )}
       <form className="panel" style={{ maxWidth: 520 }} onSubmit={save} noValidate>
         <h2>Catat penjualan harian</h2>
+        {user?.role !== 'partner' && (
+          <div className="msg warn" style={{ margin: '6px 0 12px' }}>
+            Mode Pemilik: Anda hanya meninjau data gerai. Input laporan penjualan hanya dapat dikirim oleh akun Mitra terkait.
+          </div>
+        )}
         <p className="muted small" style={{ margin: '4px 0 12px' }}>
           Jumlah bakpau yang terjual hari ini, {dstr(TODAY)}.
         </p>

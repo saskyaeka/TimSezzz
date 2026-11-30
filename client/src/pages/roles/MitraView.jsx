@@ -39,6 +39,9 @@ export default function MitraView({ tab, data, setData, notify, user, goTab, ref
             value={partner.id}
             onChange={(e) => setPicked(e.target.value)}
           >
+            {data.partners.length === 0 && (
+              <option value="">(Belum ada gerai terdaftar)</option>
+            )}
             {data.partners.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
