@@ -176,6 +176,13 @@ export function getInitialData() {
 
 // [INTEGRASI BACKEND: Tarik & petakan data dari database PostgreSQL sesuai peran pengguna]
 export async function fetchRoleData(role) {
+  const AREA_TO_ROLE = {
+    produksi: 'kitchen',
+    kasir: 'pos',
+    pengantar: 'courier',
+    mitra: 'partner',
+  };
+  const effectiveRole = AREA_TO_ROLE[role] || role;
   const base = getInitialData();
   let currentUser = null;
   try {
@@ -185,7 +192,7 @@ export async function fetchRoleData(role) {
     // Abaikan jika parsing gagal
   }
 
-  if (role === 'owner') {
+  if (effectiveRole === 'owner') {
     const [
       dashRes,
       partnersRes,
@@ -202,6 +209,8 @@ export async function fetchRoleData(role) {
       posProdRes,
       poRes,
       prodRes,
+      posShiftRes,
+      recipesRes,
     ] = await Promise.all([
       apiClient('/owner/dashboard').catch(() => ({ data: null })),
       apiClient('/owner/partners').catch(() => ({ data: { partners: [] } })),
@@ -218,6 +227,8 @@ export async function fetchRoleData(role) {
       apiClient('/pos/products').catch(() => ({ data: { products: [] } })),
       apiClient('/kitchen/purchase-orders').catch(() => ({ data: { purchaseOrders: [] } })),
       apiClient('/kitchen/production').catch(() => ({ data: { productions: [] } })),
+      apiClient('/pos/shifts/current').catch(() => ({ data: { shift: null } })),
+      apiClient('/kitchen/recipes').catch(() => ({ data: { recipes: [] } })),
     ]);
 
     const rawPrices = pricesRes?.data?.prices || pricesRes?.data || {};
@@ -276,6 +287,14 @@ export async function fetchRoleData(role) {
       : base.usage;
 
     const dash = dashRes?.data || {};
+    const activeShift = posShiftRes?.data?.shift || null;
+    let shiftSales = [];
+    if (activeShift?.id) {
+      const salesRes = await apiClient(`/pos/shifts/${activeShift.id}/sales`).catch(() => ({
+        data: { sales: [] },
+      }));
+      shiftSales = salesRes?.data?.sales || [];
+    }
 
     return {
       ...base,
@@ -286,11 +305,15 @@ export async function fetchRoleData(role) {
         mitra: Number(rawPrices.partner_price ?? rawPrices.mitra ?? 9000),
         kasir: Number(rawPrices.central_price ?? rawPrices.kasir ?? 12000),
       },
+      shift: activeShift,
       pos: {
         ...base.pos,
+        shift: activeShift ? { open: Number(activeShift.opening_cash || 0), ...activeShift } : null,
+        sales: shiftSales,
         revenue: Number(dash?.pos?.revenue ?? dash?.posRevenue ?? 0),
         units: Number(dash?.pos?.units ?? dash?.posUnits ?? 0),
       },
+      sales: shiftSales,
       assets: mappedAssets,
       orders: mappedOrders,
       claims: mappedClaims,
@@ -300,31 +323,35 @@ export async function fetchRoleData(role) {
       batches: mappedBatches,
       purchaseOrders: poRes?.data?.purchaseOrders || [],
       productions: rawProductions,
+      recipes: recipesRes?.data?.recipes || [],
       usage: mappedUsage,
       recipe: {
         yield: Number(rawRecipe.yield ?? rawRecipe.yield_qty ?? 60),
         opex: Number(rawRecipe.opex ?? rawRecipe.opex_per_recipe ?? 45000),
         bom: bomMap,
+        items: rawRecipe.items || [],
       },
       bom: {
         ...base.bom,
         yield: Number(rawRecipe.yield ?? rawRecipe.yield_qty ?? 60),
         opex: Number(rawRecipe.opex ?? rawRecipe.opex_per_recipe ?? 45000),
-        items: bomItemsList.length ? bomItemsList : base.bom.items,
+        bom: bomMap,
+        items: Array.isArray(rawRecipe.items) ? bomItemsList : base.bom.items,
       },
       posProducts: posProdRes?.data?.products || [],
       ledger: mappedLedger.length ? mappedLedger : base.ledger,
     };
   }
 
-  if (role === 'kitchen') {
-    const [ingRes, recipeRes, batchesRes, poRes, prodRes, movRes] = await Promise.all([
+  if (effectiveRole === 'kitchen') {
+    const [ingRes, recipeRes, batchesRes, poRes, prodRes, movRes, recipesRes] = await Promise.all([
       apiClient('/kitchen/ingredients').catch(() => ({ data: { ingredients: [] } })),
       apiClient('/kitchen/recipe').catch(() => ({ data: null })),
       apiClient('/kitchen/batches').catch(() => ({ data: { batches: [] } })),
       apiClient('/kitchen/purchase-orders').catch(() => ({ data: { purchaseOrders: [] } })),
       apiClient('/kitchen/production').catch(() => ({ data: { productions: [] } })),
       apiClient('/kitchen/movements').catch(() => ({ data: { movements: [] } })),
+      apiClient('/kitchen/recipes').catch(() => ({ data: { recipes: [] } })),
     ]);
 
     const rawRecipe = recipeRes?.data?.recipe || {};
@@ -358,16 +385,19 @@ export async function fetchRoleData(role) {
         yield: Number(rawRecipe.yield ?? 60),
         opex: Number(rawRecipe.opex ?? 45000),
         bom: bomMap,
+        items: rawRecipe.items || [],
       },
       bom: {
         ...base.bom,
         yield: Number(rawRecipe.yield ?? 60),
         opex: Number(rawRecipe.opex ?? 45000),
-        items: bomItemsList.length ? bomItemsList : base.bom.items,
+        bom: bomMap,
+        items: Array.isArray(rawRecipe.items) ? bomItemsList : base.bom.items,
       },
       batches: (batchesRes?.data?.batches || []).map(mapBatch),
       purchaseOrders: poRes?.data?.purchaseOrders || [],
       productions: rawProductions,
+      recipes: recipesRes?.data?.recipes || [],
       usage: mappedUsage,
       ledger: (movRes?.data?.movements || []).map((m) => ({
         t: toDate(m.created_at) || new Date(),
@@ -377,10 +407,11 @@ export async function fetchRoleData(role) {
     };
   }
 
-  if (role === 'pos') {
-    const [prodRes, shiftRes] = await Promise.all([
+  if (effectiveRole === 'pos') {
+    const [prodRes, shiftRes, batchesRes] = await Promise.all([
       apiClient('/pos/products').catch(() => ({ data: { products: [] } })),
       apiClient('/pos/shifts/current').catch(() => ({ data: { shift: null } })),
+      apiClient('/kitchen/batches').catch(() => ({ data: { batches: [] } })),
     ]);
 
     let sales = [];
@@ -393,12 +424,18 @@ export async function fetchRoleData(role) {
     }
 
     const posProducts = prodRes?.data?.products || [];
+    const mappedBatches = (batchesRes?.data?.batches || []).map(mapBatch);
+    const availableColdStock = prodRes?.data?.availableColdStock ?? batchesRes?.data?.availableColdStock ?? 0;
+
     return {
       ...base,
       posProducts,
+      availableColdStock,
+      batches: mappedBatches,
       shift: activeShift,
       pos: {
         ...base.pos,
+        availableColdStock,
         shift: activeShift ? { open: Number(activeShift.opening_cash || 0), ...activeShift } : null,
         sales,
       },
@@ -406,13 +443,16 @@ export async function fetchRoleData(role) {
     };
   }
 
-  if (role === 'courier') {
-    const manifestsRes = await apiClient('/logistics/manifests').catch(() => ({
-      data: { manifests: [] },
-    }));
+  if (effectiveRole === 'courier') {
+    const [manifestsRes, batchesRes] = await Promise.all([
+      apiClient('/logistics/manifests').catch(() => ({ data: { manifests: [] } })),
+      apiClient('/kitchen/batches').catch(() => ({ data: { batches: [] } })),
+    ]);
 
     const rawManifests = manifestsRes?.data?.manifests || [];
     const mappedManifests = rawManifests.map(mapManifest);
+    const mappedBatches = (batchesRes?.data?.batches || []).map(mapBatch);
+    const availableColdStock = batchesRes?.data?.availableColdStock ?? 0;
 
     // Kumpulkan info gerai dari manifes agar KurirView tidak crash saat filter zona
     const courierPartners = [];
@@ -435,19 +475,23 @@ export async function fetchRoleData(role) {
 
     return {
       ...base,
+      availableColdStock,
+      batches: mappedBatches,
       partners: courierPartners,
       manifests: mappedManifests,
       manifest: mappedManifests,
     };
   }
 
-  if (role === 'partner') {
-    const [invRes, salesRes, ordersRes, claimsRes, setRes] = await Promise.all([
+  if (effectiveRole === 'partner') {
+    const [invRes, salesRes, ordersRes, claimsRes, setRes, posProdRes, pricesRes] = await Promise.all([
       apiClient('/partner/inventory').catch(() => ({ data: null })),
       apiClient('/partner/sales').catch(() => ({ data: { sales: [] } })),
       apiClient('/partner/orders').catch(() => ({ data: { orders: [] } })),
       apiClient('/partner/claims').catch(() => ({ data: { claims: [] } })),
       apiClient('/partner/settlement').catch(() => ({ data: null })),
+      apiClient('/pos/products').catch(() => ({ data: { products: [] } })),
+      apiClient('/owner/prices').catch(() => ({ data: { prices: { partner_price: 9000, central_price: 12000 } } })),
     ]);
 
     const inv = invRes?.data?.inventory || {};
@@ -462,10 +506,15 @@ export async function fetchRoleData(role) {
       returned: Number(inv.returned || 0),
     };
 
+    const partnerPrice = Number(pricesRes?.data?.prices?.partner_price ?? base.price.mitra);
+    const centralPrice = Number(pricesRes?.data?.prices?.central_price ?? base.price.kasir);
+
     return {
       ...base,
+      price: { mitra: partnerPrice, kasir: centralPrice },
       partners: [partnerObj],
       partnerInventory: inv,
+      posProducts: posProdRes?.data?.products || [],
       sales: salesRes?.data?.sales || [],
       orders: (ordersRes?.data?.orders || []).map(mapOrder),
       claims: (claimsRes?.data?.claims || []).map(mapClaim),
@@ -514,17 +563,37 @@ export const erpService = {
   updateIngredient: (ingredientId, body) => apiClient(`/kitchen/ingredients/${ingredientId}`, { method: 'PATCH', body }),
   getRecipe: () => apiClient('/kitchen/recipe'),
   updateRecipe: (body) => apiClient('/kitchen/recipe', { method: 'PUT', body }),
+  getRecipes: () => apiClient('/kitchen/recipes'),
+  createRecipe: (body) => apiClient('/kitchen/recipes', { method: 'POST', body }),
+  updateRecipeById: (recipeId, body) => apiClient(`/kitchen/recipes/${recipeId}`, { method: 'PUT', body }),
+  deleteRecipe: (recipeId) => apiClient(`/kitchen/recipes/${recipeId}`, { method: 'DELETE' }),
+  activateRecipe: (recipeId) => apiClient(`/kitchen/recipes/${recipeId}/activate`, { method: 'POST' }),
   getBatches: () => apiClient('/kitchen/batches'),
   getInventoryMovements: (params) => apiClient(withQuery('/kitchen/movements', params)),
   getPurchaseOrders: (params) => apiClient(withQuery('/kitchen/purchase-orders', params)),
   createPurchaseOrder: (body) => apiClient('/kitchen/purchase-orders', { method: 'POST', body }),
   receivePurchaseOrder: (orderId) => apiClient(`/kitchen/purchase-orders/${orderId}/receive`, { method: 'POST' }),
+  restockIngredient: async ({ ingredientId, quantity, unitPrice, note }) => {
+    const poRes = await erpService.createPurchaseOrder({
+      ingredientId,
+      quantity,
+      unitPrice,
+      note: note || 'Penambahan stok bahan baku',
+    });
+    const poId = poRes?.data?.purchaseOrder?.id;
+    if (poId) {
+      return erpService.receivePurchaseOrder(poId);
+    }
+    return poRes;
+  },
   getProductions: (params) => apiClient(withQuery('/kitchen/production', params)),
   createProduction: (body) => apiClient('/kitchen/production', { method: 'POST', body }),
   createIngredientAdjustment: (body) => apiClient('/kitchen/adjustments', { method: 'POST', body }),
 
   // === POS ===
   getPosProducts: () => apiClient('/pos/products'),
+  createPosProduct: (body) => apiClient('/pos/products', { method: 'POST', body }),
+  deletePosProduct: (productId) => apiClient(`/pos/products/${productId}`, { method: 'DELETE' }),
   getCurrentShift: () => apiClient('/pos/shifts/current'),
   openShift: (openingCash) => apiClient('/pos/shifts/open', { method: 'POST', body: { openingCash } }),
   closeShift: (countedCash) => apiClient('/pos/shifts/close', { method: 'POST', body: { countedCash } }),

@@ -1,0 +1,320 @@
+/* ==========================================================================
+   PAOLOTORY ENTERPRISE - NAVBAR & SIDEBAR NAVIGATION CSS
+   File CSS terpisah untuk navigasi, sidebar, toggle, dan menu peran.
+   ========================================================================== */
+
+/* Aside / Sidebar container */
+aside.navbar-aside {
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  padding: 20px 14px;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 260px;
+  min-width: 260px;
+  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+              width 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+              opacity 0.22s ease,
+              padding 0.28s ease;
+  z-index: 100;
+  box-sizing: border-box;
+}
+
+/* Brand header */
+aside.navbar-aside .brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 6px;
+}
+
+.brand-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: inherit;
+}
+
+aside.navbar-aside .brand b {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 19px;
+  letter-spacing: -0.02em;
+  display: block;
+}
+
+aside.navbar-aside .brand small {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-top: -1px;
+}
+
+/* Close button inside sidebar */
+.navbar-close-btn {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  background: var(--surface);
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+}
+
+.navbar-close-btn:hover {
+  background: var(--steam);
+  color: var(--brand);
+  border-color: var(--brand);
+}
+
+.navbar-close-btn:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* Navigation items / Roles */
+.nav-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rolehead {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  padding: 4px 8px;
+}
+
+.roles {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.role {
+  all: unset;
+  box-sizing: border-box;
+  cursor: pointer;
+  padding: 9px 12px;
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: 1px solid transparent;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  font-weight: 500;
+}
+
+.role:hover {
+  background: var(--steam);
+  color: var(--brand);
+}
+
+.role[aria-pressed='true'] {
+  background: var(--brand);
+  color: var(--brand-ink);
+  font-weight: 600;
+  box-shadow: 0 2px 6px rgba(196, 77, 6, 0.25);
+}
+
+.role span {
+  font-size: 11px;
+  font-weight: 400;
+  opacity: 0.8;
+}
+
+.role[aria-pressed='true'] span {
+  color: var(--brand-ink);
+  opacity: 0.9;
+}
+
+.role:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+/* User Card */
+.usercard {
+  margin-top: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  background: var(--bg);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.03);
+}
+
+.usercard b {
+  font-size: 14px;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+.usercard .small {
+  font-size: 12px;
+  color: var(--muted);
+  word-break: break-word;
+}
+
+.usercard .btn {
+  margin-top: 8px;
+  align-self: flex-start;
+  padding: 5px 12px;
+  font-size: 12px;
+  border-radius: 6px;
+  transition: all 0.15s ease;
+}
+
+.usercard .btn:hover {
+  background: var(--badbg);
+  color: var(--bad);
+  border-color: var(--bad);
+}
+
+/* Sidebar Footer / Theme switcher */
+.side-foot {
+  font-size: 12px;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 4px;
+}
+
+.side-foot .link {
+  all: unset;
+  cursor: pointer;
+  color: var(--brand);
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.side-foot .link:hover {
+  color: var(--accent);
+}
+
+/* ==========================================================================
+   DESKTOP COLLAPSED STATE
+   ========================================================================== */
+.app.navbar-hidden aside.navbar-aside {
+  width: 0 !important;
+  min-width: 0 !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+  margin: 0 !important;
+  border-right: none !important;
+  transform: translateX(-100%);
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* Toggle Button in Main Header */
+.navbar-toggle-btn {
+  all: unset;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+  user-select: none;
+}
+
+.navbar-toggle-btn:hover {
+  background: var(--steam);
+  border-color: var(--brand);
+  color: var(--brand);
+}
+
+.navbar-toggle-btn:active {
+  transform: scale(0.98);
+}
+
+.navbar-toggle-btn:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.navbar-toggle-btn svg {
+  flex-shrink: 0;
+}
+
+/* ==========================================================================
+   MOBILE & RESPONSIVE DRAWER (< 900px)
+   ========================================================================== */
+.navbar-backdrop {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  aside.navbar-aside {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 280px;
+    max-width: 85vw;
+    height: 100vh;
+    z-index: 1000;
+    transform: translateX(-100%);
+    box-shadow: none;
+    border-right: 1px solid var(--line);
+    transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  aside.navbar-aside.navbar-mobile-open {
+    transform: translateX(0);
+    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.25);
+  }
+
+  .navbar-backdrop.active {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(2px);
+    z-index: 999;
+    animation: fadeIn 0.2s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  .navbar-toggle-text {
+    display: inline;
+  }
+}
