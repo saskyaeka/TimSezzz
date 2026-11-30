@@ -1,7 +1,7 @@
 // [INTEGRASI BACKEND: Halaman pengaturan harga dan pendaftaran mitra terhubung ke PostgreSQL]
 import { useState } from 'react';
 import { rp, nf } from '../../../utils/formatters';
-import { stockOf, addLog } from '../../../utils/erpHelpers';
+import { stockOf, addLog, coldStock } from '../../../utils/erpHelpers';
 import erpService from '../../../api/erpService';
 
 // Tab 2: Mitra & harga
@@ -189,6 +189,13 @@ function AddPartnerForm({ data, setData, user, refreshData }) {
     if (!Number.isInteger(qty) || qty < 0) {
       return setMsg({ kind: 'bad', text: 'Pasokan awal harus bilangan bulat, boleh 0.' });
     }
+    const available = coldStock(data);
+    if (qty > available) {
+      return setMsg({
+        kind: 'bad',
+        text: `Pasokan awal (${qty} butir) melebihi stok cold storage yang tersedia (${available} butir). Kurangi pasokan awal atau setel 0.`,
+      });
+    }
 
     setSubmitting(true);
     setMsg(null);
@@ -279,7 +286,9 @@ function AddPartnerForm({ data, setData, user, refreshData }) {
           />
         </div>
         <div className="field">
-          <label htmlFor="apQ">Pasokan awal (butir, opsional)</label>
+          <label htmlFor="apQ">
+            Pasokan awal (butir, opsional · {nf(coldStock(data))} butir tersedia di cold storage)
+          </label>
           <input
             id="apQ"
             type="number"

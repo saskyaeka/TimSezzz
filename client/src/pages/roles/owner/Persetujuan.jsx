@@ -134,13 +134,16 @@ export default function Persetujuan({ data, notify, refreshData }) {
                 style={{ padding: '12px 0', borderBottom: '1px solid var(--line)' }}
               >
                 <div>
-                  <b>{partnerName}</b> memesan <b className="num">{nf(o.qty)}</b>{' '}
-                  butir
+                  <b>{partnerName}</b> memesan <b className="num">{nf(o.qty)}</b> butir
                   <br />
                   <span className="muted small">
                     {partnerZone} · diajukan {dstr(o.date || o.order_date)}
-                    {o.note ? ' · ' + o.note : ''}
                   </span>
+                  {o.note && (
+                    <div style={{ marginTop: 4, fontSize: 13, color: 'var(--brand)', fontWeight: 500 }}>
+                      {o.note}
+                    </div>
+                  )}
                 </div>
                 <div className="row">
                   <button
@@ -179,7 +182,14 @@ export default function Persetujuan({ data, notify, refreshData }) {
                   const partnerName = findPartner(data, o.p || o.partner_id)?.name || o.partner_name || 'Gerai';
                   return (
                     <tr key={o.id}>
-                      <td>{partnerName}</td>
+                      <td>
+                        <b>{partnerName}</b>
+                        {o.note && (
+                          <div className="small muted" style={{ marginTop: 2 }}>
+                            {o.note}
+                          </div>
+                        )}
+                      </td>
                       <td className="r num">{nf(o.qty)}</td>
                       <td>
                         <span className={`pill ${ORDER_STATUS[o.status] ? ORDER_STATUS[o.status][0] : 'idle'}`}>

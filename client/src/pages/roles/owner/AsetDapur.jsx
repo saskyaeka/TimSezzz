@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { dstr } from '../../../utils/formatters';
 import erpService from '../../../api/erpService';
 
@@ -11,6 +12,32 @@ const CATS = Object.keys(ASSET_CAT);
 
 // Tab 3: Aset dapur
 export default function AsetDapur({ data, notify, refreshData }) {
+  const [showAdd, setShowAdd] = useState(false);
+  const [assetForm, setAssetForm] = useState({ id: '', name: '', location: '', condition: 'Baik' });
+  const [addMsg, setAddMsg] = useState(null);
+
+  const handleCreateAsset = async (e) => {
+    e.preventDefault();
+    if (!assetForm.id.trim() || !assetForm.name.trim() || !assetForm.location.trim()) {
+      return setAddMsg({ kind: 'bad', text: 'Semua kolom aset (kode, nama, lokasi) wajib diisi.' });
+    }
+    try {
+      await erpService.createAsset({
+        id: assetForm.id.trim(),
+        name: assetForm.name.trim(),
+        location: assetForm.location.trim(),
+        condition: assetForm.condition,
+      });
+      notify(`Aset ${assetForm.name} berhasil disimpan ke database`);
+      setAssetForm({ id: '', name: '', location: '', condition: 'Baik' });
+      setShowAdd(false);
+      setAddMsg(null);
+      if (typeof refreshData === 'function') refreshData();
+    } catch (err) {
+      setAddMsg({ kind: 'bad', text: err.message || 'Gagal menyimpan aset ke database' });
+    }
+  };
+
   // Ubah kategori satu aset setelah pemeriksaan
   const setCondition = async (id, cond) => {
     const asset = (data.assets || []).find((a) => a.id === id);
@@ -38,11 +65,67 @@ export default function AsetDapur({ data, notify, refreshData }) {
   return (
     <>
       <div className="panel">
-        <h2>Aset perlengkapan dapur</h2>
-        <p className="muted small" style={{ margin: '4px 0 0' }}>
-          Daftar peralatan produksi dan gudang milik usaha. Pemilik hanya memasok bakpau ke mitra;
-          perlengkapan gerai tidak disediakan. Ubah kategori setelah pemeriksaan.
-        </p>
+        <div className="row sp">
+          <div>
+            <h2>Aset perlengkapan dapur</h2>
+            <p className="muted small" style={{ margin: '4px 0 0' }}>
+              Daftar peralatan produksi dan gudang milik usaha. Pemilik hanya memasok bakpau ke mitra;
+              perlengkapan gerai tidak disediakan. Ubah kategori setelah pemeriksaan.
+            </p>
+          </div>
+          <button type="button" className="btn sm primary" onClick={() => setShowAdd((s) => !s)}>
+            {showAdd ? 'Tutup Form' : '+ Tambah Aset'}
+          </button>
+        </div>
+
+        {showAdd && (
+          <form style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--line)' }} onSubmit={handleCreateAsset}>
+            <h3>Tambah Aset Baru</h3>
+            <div className="grid g2" style={{ maxWidth: 640 }}>
+              <div className="field">
+                <label htmlFor="astId">Kode Aset</label>
+                <input
+                  id="astId"
+                  placeholder="Contoh: ast-05"
+                  value={assetForm.id}
+                  onChange={(e) => setAssetForm({ ...assetForm, id: e.target.value })}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="astName">Nama Perlengkapan</label>
+                <input
+                  id="astName"
+                  placeholder="Contoh: Mesin Proofer 8-Tray"
+                  value={assetForm.name}
+                  onChange={(e) => setAssetForm({ ...assetForm, name: e.target.value })}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="astLoc">Lokasi</label>
+                <input
+                  id="astLoc"
+                  placeholder="Contoh: Dapur Pusat"
+                  value={assetForm.location}
+                  onChange={(e) => setAssetForm({ ...assetForm, location: e.target.value })}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="astCond">Kondisi Awal</label>
+                <select
+                  id="astCond"
+                  value={assetForm.condition}
+                  onChange={(e) => setAssetForm({ ...assetForm, condition: e.target.value })}
+                >
+                  {CATS.map((c) => (
+                    <option key={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            {addMsg && <div className={`msg ${addMsg.kind}`}>{addMsg.text}</div>}
+            <button type="submit" className="btn primary sm">Simpan Aset ke Database</button>
+          </form>
+        )}
       </div>
 
       <div className="grid g3">
