@@ -1,7 +1,7 @@
 const db = require('../../config/db');
 const { assert } = require('../../utils/httpError');
 const { date, decimal, enumValue, integer, pagination, text } = require('../../utils/operationsValidation');
-const { ID, audit, availableCold, getAvailableBatches, getAllBatches, readSettings, setSetting } = require('./shared');
+const { ID, audit, availableCold, getAllBatches, readSettings, setSetting } = require('./shared');
 
 async function listIngredients(req, res) {
   const { limit, offset } = pagination(req.query);

@@ -229,7 +229,6 @@ module.exports = {
   listOrders,
   listManifests,
   listClaims,
-  dateFilters,
   getPartnerSettlement,
   listSettlements,
   getPartnerInventory,

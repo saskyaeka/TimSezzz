@@ -50,7 +50,6 @@ module.exports = {
   getPartner,
   getAvailableBatches,
   getAllBatches,
-  allocateBatches,
   availableCold,
   recordPartnerMovement,
   createManifest,
