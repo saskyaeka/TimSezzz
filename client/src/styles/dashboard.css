@@ -585,30 +585,6 @@ input[type='number'] {
   outline: 2px solid var(--brand);
   outline-offset: 2px;
 }
-.tile-delete-btn {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  width: 24px;
-  height: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  color: var(--bad);
-  font-size: 12px;
-  line-height: 1;
-  transition: all 0.15s ease;
-  z-index: 2;
-}
-.tile-delete-btn:hover {
-  background: var(--badbg);
-  border-color: var(--bad);
-  transform: scale(1.1);
-}
 .tile b {
   font-size: 16px;
 }
@@ -706,13 +682,6 @@ video.pod-photo {
   z-index: 2000;
   max-width: 90vw;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2);
-}
-.qr {
-  width: 150px;
-  height: 150px;
-  border: 6px solid #fff;
-  background: #fff;
-  border-radius: 4px;
 }
 
 .seg {

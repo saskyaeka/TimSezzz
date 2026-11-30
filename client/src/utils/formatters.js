@@ -28,21 +28,6 @@ export const addDays = (d, n) => {
   return x;
 };
 
-export const pad2 = (n) => String(n).padStart(2, '0');
-
-// Nomor batch: BPK-TAHUNBULANTANGGAL-URUTAN, contoh BPK-20261005-01
-export const batchNo = (d, seq) => {
-  const dateObj = toDate(d) || new Date();
-  return (
-    'BPK-' +
-    dateObj.getFullYear() +
-    pad2(dateObj.getMonth() + 1) +
-    pad2(dateObj.getDate()) +
-    '-' +
-    pad2(seq)
-  );
-};
-
 // Selisih pemakaian bahan, contoh: "+800 g", "−10 g", atau "Sesuai"
 export const diffTxt = (d, unit) =>
   Math.abs(d) < 1e-9 ? 'Sesuai' : (d > 0 ? '+' : '−') + nf2(Math.abs(d)) + ' ' + unit;

@@ -38,7 +38,7 @@ export const ACCESS = {
 };
 
 // Nama peran di server (kolom users.role) -> nama area kerja di client
-export const ROLE_AREA = {
+const ROLE_AREA = {
   owner: 'owner',
   kitchen: 'produksi',
   pos: 'kasir',

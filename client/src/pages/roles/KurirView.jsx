@@ -117,8 +117,6 @@ export default function KurirView({ tab, data, notify, refreshData }) {
                     </div>
                     {open && !m.done && (
                       <PodForm
-                        qty={m.qty}
-                        coldAvailable={cold}
                         onConfirm={(proof) => confirmDelivery(m, proof)}
                       />
                     )}
