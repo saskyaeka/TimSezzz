@@ -2,7 +2,7 @@ const bcrypt = require('bcrypt');
 const db = require('../../config/db');
 const { assert } = require('../../utils/httpError');
 const { decimal, enumValue, integer, pagination, text } = require('../../utils/operationsValidation');
-const { ID, audit, availableCold, createManifest, getPartner, recordPartnerMovement, setSetting } = require('./shared');
+const { ID, audit, availableCold, createManifest, getPartner, readSettings, recordPartnerMovement, setSetting } = require('./shared');
 const ROLES = ['owner', 'kitchen', 'pos', 'courier', 'partner'];
 
 async function dashboard(req, res) {

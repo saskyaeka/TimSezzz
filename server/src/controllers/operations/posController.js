@@ -275,6 +275,7 @@ async function reportSpoilage(req, res) {
 }
 
 module.exports = {
+  posUnitPrice,
   getPosProducts,
   createPosProduct,
   deletePosProduct,
