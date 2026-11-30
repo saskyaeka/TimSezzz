@@ -162,19 +162,6 @@ export const cartTotal = (data, customList = []) =>
     0
   );
 
-// Pemakaian bahan standar = takaran 1 resep x jumlah resep
-export const stdUse = (data, id, resep) => {
-  const items = data?.bom?.items;
-  if (Array.isArray(items)) {
-    const found = items.find((x) => (Array.isArray(x) ? x[0] === id : (x.ingredient_id || x.id) === id));
-    if (found) return (Array.isArray(found) ? found[1] : (found.quantity || found.qty || 0)) * resep;
-  }
-  if (data?.bom?.bom && typeof data.bom.bom === 'object') {
-    return Number(data.bom.bom[id] || 0) * resep;
-  }
-  return 0;
-};
-
 // Kurangi cold storage sebanyak n butir. Batch yang paling dekat kedaluwarsa diambil dulu.
 // Mengembalikan daftar batch baru.
 export function consumeCold(batches, n) {
@@ -210,16 +197,13 @@ export const ORDER_STATUS = {
 };
 
 // Jumlah retur dan pesanan yang menunggu keputusan pemilik
-export const pendingApprovals = (data) =>
+const pendingApprovals = (data) =>
   (data?.claims || []).filter((c) => c.status === 'menunggu').length +
   (data?.orders || []).filter((o) => o.status === 'menunggu').length;
 
 // Angka kecil di samping nama tab (0 = tidak ditampilkan)
 export const tabBadge = (data, role, i) =>
   role === 'owner' && i === 3 ? pendingApprovals(data) : 0;
-
-// Membuat kode unik untuk data baru, contoh: newId('m') -> "mlr8k2x1a"
-export const newId = (prefix) => prefix + Date.now().toString(36);
 
 export const RECIPE_PRESETS_KEY = 'paolotory_recipe_presets';
 
