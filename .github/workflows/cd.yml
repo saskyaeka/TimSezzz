@@ -1,0 +1,49 @@
+name: CD Pipeline (TimSezzz)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy-client:
+    name: Build & Deploy Client
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./client
+    steps:
+      - name: Checkout Kode
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install & Build Client
+        run: |
+          npm ci
+          npm run build
+
+      - name: Deploy Client (Placeholder)
+        run: echo "Siap deploy folder client ke hosting"
+
+  deploy-server:
+    name: Prepare & Deploy Server
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./server
+    steps:
+      - name: Checkout Kode
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Dependencies Server
+        run: npm ci
+
+      - name: Deploy Server (Placeholder)
+        run: echo "Siap deploy server ke hosting"
