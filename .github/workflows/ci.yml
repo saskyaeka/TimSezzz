@@ -29,31 +29,36 @@ jobs:
         node-version: [20.x]
 
     steps:
-    - name: Checkout Repository
-      uses: actions/checkout@v4
+      - name: Checkout Repository
+        uses: actions/checkout@v4
 
-    - name: Set up Node.js ${{ matrix.node-version }}
-      uses: actions/setup-node@v4
-      with:
-        node-version: ${{ matrix.node-version }}
-        
+      - name: Set up Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: 'npm'
+          cache-dependency-path: |
+            client/package-lock.json
+            server/package-lock.json
 
-    #Setup dan Build untuk Sisi Client (Frontend)
-    - name: Install & Build Client
-      working-directory: ./client
-      run: |
-        npm install
-        npm run build
+      # Setup, Lint, dan Build untuk Sisi Client (Frontend)
+      - name: Install, Lint & Build Client
+        working-directory: ./client
+        run: |
+          npm install
+          npm run lint
+          npm run build
 
-    # Setup dan Test untuk Sisi Server (Backend)
-    - name: Install & Test Server
-      working-directory: ./server
-      run: |
-        npm install
-        npm test
+      # Setup dan Unit Test untuk Sisi Server (Backend)
+      - name: Install & Test Server
+        working-directory: ./server
+        run: |
+          npm install
+          npm test
 
-    - name: Test PostgreSQL Integration
-      working-directory: ./server
-      run: npm run test:integration
-      env:
-        TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/timesezzz_test
+      # Pengujian Integrasi PostgreSQL Nyata
+      - name: Test PostgreSQL Integration
+        working-directory: ./server
+        run: npm run test:integration
+        env:
+          TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/timesezzz_test

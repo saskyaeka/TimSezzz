@@ -161,3 +161,71 @@ test('authenticateToken memvalidasi Bearer JWT dan menolak akun nonaktif', async
     UserModel.findPublicByEmail = origFindPublic;
   }
 });
+
+test('registrasi menolak email duplikat dengan status 409', async () => {
+  const origFind = UserModel.findByEmail;
+  UserModel.findByEmail = async () => ({ email: 'duplikat@example.id' });
+
+  try {
+    const res = mockRes();
+    await authController.register(
+      {
+        body: {
+          name: 'Mitra Duplikat',
+          email: 'duplikat@example.id',
+          password: 'Password123',
+        },
+      },
+      res
+    );
+
+    assert.equal(res.statusCode, 409);
+    assert.equal(res.body.success, false);
+    assert.equal(res.body.message, 'Email sudah terdaftar.');
+  } finally {
+    UserModel.findByEmail = origFind;
+  }
+});
+
+test('login menolak kata sandi salah dengan status 401', async () => {
+  const origFind = UserModel.findByEmail;
+  const hash = await bcrypt.hash('Rahasia123', 10);
+
+  UserModel.findByEmail = async () => ({
+    email: 'kasir@example.id',
+    name: 'Kasir Pusat',
+    role: 'pos',
+    status: 'aktif',
+    partner_id: null,
+    password_hash: hash,
+  });
+
+  try {
+    const res = mockRes();
+    await authController.login(
+      { body: { email: 'kasir@example.id', password: 'SandiSalah99' } },
+      res
+    );
+
+    assert.equal(res.statusCode, 401);
+    assert.equal(res.body.success, false);
+    assert.equal(res.body.message, 'Email atau kata sandi salah.');
+  } finally {
+    UserModel.findByEmail = origFind;
+  }
+});
+
+test('authenticateToken menolak permintaan tanpa header Authorization dengan status 401', async () => {
+  let nextCalled = false;
+  const req = { get: () => '' };
+  const res = mockRes();
+
+  await authenticateToken(req, res, () => {
+    nextCalled = true;
+  });
+
+  assert.equal(nextCalled, false);
+  assert.equal(res.statusCode, 401);
+  assert.equal(res.body.success, false);
+  assert.equal(res.body.message, 'Token autentikasi wajib dikirim.');
+});
