@@ -100,10 +100,15 @@
   ## Menjalankan backend
 
   1. Salin `server/.env.example` menjadi `server/.env`.
-  2. Isi kredensial PostgreSQL dan `JWT_SECRET` acak minimal 32 byte. Atur
-    `JWT_EXPIRES_IN` jika ingin mengubah masa berlaku token (default `1d`).
+  2. Isi `DATABASE_URL` (SSL otomatis aktif untuk host remote seperti Supabase,
+    dapat di-override dengan `DB_SSL=true|false`) atau kredensial PostgreSQL
+    lokal (`DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`), serta
+    `JWT_SECRET` acak minimal 32 byte. Atur `JWT_EXPIRES_IN` (default `1d`) dan
+    `CLIENT_ORIGINS` sesuai origin frontend.
   3. Jalankan `npm install` dan `npm run dev` dari folder `server`.
-  4. Client Vite memakai proxy `/api` ke `http://localhost:5001`.
+  4. Client Vite memakai proxy `/api` ke `VITE_PROXY_TARGET` (default
+    `http://localhost:5001`) atau `VITE_API_URL` untuk deployment lintas domain
+    (lihat `client/.env.example`).
 
   `GET /api/health` memeriksa konektivitas database; merespons `503` bila database
   tidak dapat diakses.
