@@ -39,3 +39,14 @@ test('authorizeRoles rejects a missing or unpermitted role', () => {
     assert.equal(res.body.success, false);
   }
 });
+
+test('authorizeRoles menolak konfigurasi peran tidak valid atau kosong saat inisialisasi', () => {
+  assert.throws(
+    () => authorizeRoles('superadmin'),
+    /Konfigurasi peran RBAC tidak valid/
+  );
+  assert.throws(
+    () => authorizeRoles(),
+    /Konfigurasi peran RBAC tidak valid/
+  );
+});
