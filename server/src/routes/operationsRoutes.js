@@ -73,7 +73,9 @@ router.post('/pos/spoilage', ...posAccess, pos.reportSpoilage);
 
 router.get('/logistics/manifests', ...courierAccess, reports.listManifests);
 router.post('/logistics/manifests/:manifestId/claim', authenticateToken, authorizeRoles('courier'), logistics.claimManifest);
+// Endpoint serah terima & konfirmasi e-POD kurir (mendukung POST dan PATCH)
 router.post('/logistics/manifests/:manifestId/deliver', ...courierAccess, logistics.confirmDelivery);
+router.patch('/logistics/manifests/:manifestId/deliver', ...courierAccess, logistics.confirmDelivery);
 
 router.get('/partner/inventory', authenticateToken, authorizeRoles('partner'), reports.getPartnerInventory);
 router.post('/partner/sales', authenticateToken, authorizeRoles('partner'), partner.createPartnerSale);
