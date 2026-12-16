@@ -15,6 +15,8 @@ const batchAccess = [authenticateToken, authorizeRoles('owner', 'kitchen', 'pos'
 const posAccess = [authenticateToken, authorizeRoles('owner', 'pos')];
 const courierAccess = [authenticateToken, authorizeRoles('owner', 'courier')];
 
+const { uploadProofImage } = require('../middlewares/uploadMedia');
+
 router.get('/owner/dashboard', ...ownerOnly, owner.dashboard);
 router.get('/owner/audit-logs', ...ownerOnly, owner.listAuditLogs);
 router.get('/owner/partners', ...ownerOnly, owner.listPartners);
@@ -83,5 +85,6 @@ router.get('/partner/orders', authenticateToken, authorizeRoles('partner'), repo
 router.post('/partner/claims', authenticateToken, authorizeRoles('partner'), partner.createClaim);
 router.get('/partner/claims', authenticateToken, authorizeRoles('partner'), reports.listClaims);
 router.get('/partner/settlement', authenticateToken, authorizeRoles('partner'), reports.getPartnerSettlement);
+
 
 module.exports = router;

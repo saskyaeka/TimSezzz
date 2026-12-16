@@ -45,17 +45,51 @@ async function listAuditLogs(req, res) {
 
 async function listPartners(req, res) {
   const { limit, offset } = pagination(req.query);
+  const page = req.query?.page !== undefined
+    ? integer(req.query.page, 'Halaman', { min: 1, max: 10000 })
+    : Math.floor(offset / limit) + 1;
+  const effectiveOffset = req.query?.page !== undefined ? (page - 1) * limit : offset;
+  const search = text(req.query?.search, 'Kata kunci gerai', { max: 100, optional: true });
+  const zone = text(req.query?.zone, 'Filter zona', { max: 50, optional: true });
+
+  const conditions = ["s.key = 'partner_price'"];
+  const params = [];
+  if (search) {
+    params.push(`%${search}%`);
+    conditions.push(`(p.name ILIKE $${params.length} OR COALESCE(p.address, '') ILIKE $${params.length})`);
+  }
+  if (zone) {
+    params.push(zone);
+    conditions.push(`LOWER(p.zone) = LOWER($${params.length})`);
+  }
+
+  const whereClause = `WHERE ${conditions.join(' AND ')}`;
+  const countRes = await db.query(
+    `SELECT COUNT(*)::int AS total FROM partners p CROSS JOIN business_settings s ${whereClause}`,
+    params
+  );
+  const total = countRes.rows[0]?.total || 0;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+
+  const queryParams = [...params, limit, effectiveOffset];
   const { rows } = await db.query(
     `SELECT p.id, p.name, p.type, p.zone, p.address, p.sent, p.sold, p.returned,
        COALESCE(p.price_per_unit, s.numeric_value)::numeric AS price_per_unit,
        p.sent - p.sold - p.returned AS current_stock
      FROM partners p CROSS JOIN business_settings s
-     WHERE s.key = 'partner_price'
-     ORDER BY p.name LIMIT $1 OFFSET $2`,
-    [limit, offset]
+     ${whereClause}
+     ORDER BY p.name LIMIT $${queryParams.length - 1} OFFSET $${queryParams.length}`,
+    queryParams
   );
-  return res.json({ success: true, data: { partners: rows } });
+  return res.json({
+    success: true,
+    data: {
+      partners: rows,
+      pagination: { page, limit, total, totalPages },
+    },
+  });
 }
+
 
 async function createPartner(req, res) {
   const name = text(req.body?.name, 'Nama gerai', { min: 3, max: 100 });
