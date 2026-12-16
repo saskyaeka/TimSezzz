@@ -1,6 +1,7 @@
 const express = require('express');
 const { authenticateToken } = require('../middlewares/authMiddleware');
 const { authorizeRoles } = require('../middlewares/authorization');
+const { uploadProofImage } = require('../middlewares/uploadMedia');
 const owner = require('../controllers/operations/ownerController');
 const kitchen = require('../controllers/operations/kitchenController');
 const pos = require('../controllers/operations/posController');
@@ -15,7 +16,6 @@ const batchAccess = [authenticateToken, authorizeRoles('owner', 'kitchen', 'pos'
 const posAccess = [authenticateToken, authorizeRoles('owner', 'pos')];
 const courierAccess = [authenticateToken, authorizeRoles('owner', 'courier')];
 
-const { uploadProofImage } = require('../middlewares/uploadMedia');
 
 router.get('/owner/dashboard', ...ownerOnly, owner.dashboard);
 router.get('/owner/audit-logs', ...ownerOnly, owner.listAuditLogs);
@@ -73,9 +73,9 @@ router.get('/pos/shifts/:shiftId/sales', ...posAccess, pos.listShiftSales);
 router.post('/pos/sales', ...posAccess, pos.checkout);
 router.post('/pos/spoilage', ...posAccess, pos.reportSpoilage);
 
-router.get('/logistics/manifests', ...courierAccess, reports.listManifests);
-router.post('/logistics/manifests/:manifestId/claim', authenticateToken, authorizeRoles('courier'), logistics.claimManifest);
-router.post('/logistics/manifests/:manifestId/deliver', ...courierAccess, logistics.confirmDelivery);
+// Endpoint unggah foto bukti e-POD multipart via memory buffer
+router.post('/logistics/manifests/:manifestId/deliver', ...courierAccess, uploadProofImage('photo'), logistics.confirmDelivery);
+
 
 router.get('/partner/inventory', authenticateToken, authorizeRoles('partner'), reports.getPartnerInventory);
 router.post('/partner/sales', authenticateToken, authorizeRoles('partner'), partner.createPartnerSale);
