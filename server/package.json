@@ -9,6 +9,9 @@
   "scripts": {
     "test": "node --test",
     "test:integration": "node --test tests/postgresIntegration.test.js",
+    "lint": "eslint .",
+    "format": "prettier --write src tests",
+    "format:check": "prettier --check src tests",
     "start": "node src/app.js",
     "dev": "nodemon src/app.js",
     "create:owner": "node src/scripts/createOwner.js",
@@ -34,6 +37,10 @@
     "pg": "^8.23.1"
   },
   "devDependencies": {
-    "nodemon": "3.1.11"
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "nodemon": "3.1.11",
+    "prettier": "^3.10.3"
   }
 }

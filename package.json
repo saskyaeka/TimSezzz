@@ -11,6 +11,10 @@
     "db:seed:recipes": "npm --prefix server run db:seed:recipes",
     "db:reset": "npm --prefix server run db:reset",
     "create:owner": "npm --prefix server run create:owner",
+    "lint:server": "npm --prefix server run lint",
+    "lint:client": "npm --prefix client run lint",
+    "lint": "npm run lint:server && npm run lint:client",
+    "format:check": "npm --prefix server run format:check && npm --prefix client run format:check",
     "test:server": "npm --prefix server test",
     "test": "npm --prefix server test"
   }
