@@ -5,15 +5,47 @@ const { ID, audit, availableCold, getAvailableBatches, getAllBatches, readSettin
 
 async function listIngredients(req, res) {
   const { limit, offset } = pagination(req.query);
+  const page = req.query?.page !== undefined
+    ? integer(req.query.page, 'Halaman', { min: 1, max: 10000 })
+    : Math.floor(offset / limit) + 1;
+  const effectiveOffset = req.query?.page !== undefined ? (page - 1) * limit : offset;
+  const search = text(req.query?.search, 'Kata kunci pencarian', { max: 100, optional: true });
+  const stockFilter = req.query?.status === undefined || req.query?.status === ''
+    ? null
+    : enumValue(req.query.status, 'Filter status stok', ['all', 'low', 'safe']);
+
+  const conditions = [];
+  const params = [];
+  if (search) {
+    params.push(`%${search}%`);
+    conditions.push(`(name ILIKE $${params.length} OR id ILIKE $${params.length})`);
+  }
+  if (stockFilter === 'low') conditions.push('stock <= rop');
+  if (stockFilter === 'safe') conditions.push('stock > rop');
+
+  const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+  const countResult = await db.query(`SELECT COUNT(*)::int AS total FROM ingredients ${whereClause}`, params);
+  const total = countResult.rows[0]?.total || 0;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+
+  const queryParams = [...params, limit, effectiveOffset];
   const { rows } = await db.query(
     `SELECT id, name, unit, stock, rop, price, (stock <= rop) AS needs_reorder
      FROM ingredients
+     ${whereClause}
      ORDER BY name ASC
-     LIMIT $1 OFFSET $2`,
-    [limit, offset]
+     LIMIT $${queryParams.length - 1} OFFSET $${queryParams.length}`,
+    queryParams
   );
-  return res.json({ success: true, data: { ingredients: rows } });
+  return res.json({
+    success: true,
+    data: {
+      ingredients: rows,
+      pagination: { page, limit, total, totalPages },
+    },
+  });
 }
+
 
 async function createIngredient(req, res) {
   const id = text(req.body?.id, 'ID bahan', { max: 50 }).toLowerCase();

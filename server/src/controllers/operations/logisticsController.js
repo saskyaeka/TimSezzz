@@ -1,6 +1,7 @@
 const db = require('../../config/db');
 const { assert } = require('../../utils/httpError');
 const { decimal, text } = require('../../utils/operationsValidation');
+const { uploadBufferToSupabase } = require('../../services/cloudStorage');
 const { audit, getPartner, recordPartnerMovement } = require('./shared');
 
 async function claimManifest(req, res) {
@@ -22,14 +23,25 @@ async function claimManifest(req, res) {
 
 async function confirmDelivery(req, res) {
   const manifestId = text(req.params.manifestId, 'ID manifes', { max: 50 });
-  const photoUrl = text(req.body?.photoUrl, 'URL foto bukti', { max: 2000 });
-  let photo;
-  try {
-    photo = new URL(photoUrl);
-  } catch {
-    assert(false, 400, 'URL foto bukti tidak valid.');
+
+  let photoUrl;
+  if (req.file && req.file.buffer) {
+    photoUrl = await uploadBufferToSupabase({
+      buffer: req.file.buffer,
+      mimetype: req.file.mimetype,
+      folder: `epod/${manifestId}`,
+    });
+  } else {
+    photoUrl = text(req.body?.photoUrl, 'URL foto bukti', { max: 2000 });
+    let photo;
+    try {
+      photo = new URL(photoUrl);
+    } catch {
+      assert(false, 400, 'URL foto bukti tidak valid.');
+    }
+    assert(['https:', 'http:'].includes(photo.protocol), 400, 'Foto bukti harus menggunakan URL HTTP atau HTTPS.');
   }
-  assert(['https:', 'http:'].includes(photo.protocol), 400, 'Foto bukti harus menggunakan URL HTTP atau HTTPS.');
+
   const latitude = req.body?.latitude === undefined ? null : decimal(req.body.latitude, 'Latitude', { min: -90, max: 90 });
   const longitude = req.body?.longitude === undefined ? null : decimal(req.body.longitude, 'Longitude', { min: -180, max: 180 });
   assert((latitude === null) === (longitude === null), 400, 'Latitude dan longitude harus dikirim berpasangan.');

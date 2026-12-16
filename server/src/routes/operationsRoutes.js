@@ -1,6 +1,7 @@
 const express = require('express');
 const { authenticateToken } = require('../middlewares/authMiddleware');
 const { authorizeRoles } = require('../middlewares/authorization');
+const { uploadProofImage } = require('../middlewares/uploadMedia');
 const owner = require('../controllers/operations/ownerController');
 const kitchen = require('../controllers/operations/kitchenController');
 const pos = require('../controllers/operations/posController');
@@ -14,6 +15,7 @@ const kitchenAccess = [authenticateToken, authorizeRoles('owner', 'kitchen')];
 const batchAccess = [authenticateToken, authorizeRoles('owner', 'kitchen', 'pos', 'courier')];
 const posAccess = [authenticateToken, authorizeRoles('owner', 'pos')];
 const courierAccess = [authenticateToken, authorizeRoles('owner', 'courier')];
+
 
 router.get('/owner/dashboard', ...ownerOnly, owner.dashboard);
 router.get('/owner/audit-logs', ...ownerOnly, owner.listAuditLogs);
@@ -73,9 +75,10 @@ router.post('/pos/spoilage', ...posAccess, pos.reportSpoilage);
 
 router.get('/logistics/manifests', ...courierAccess, reports.listManifests);
 router.post('/logistics/manifests/:manifestId/claim', authenticateToken, authorizeRoles('courier'), logistics.claimManifest);
-// Endpoint serah terima & konfirmasi e-POD kurir (mendukung POST dan PATCH)
-router.post('/logistics/manifests/:manifestId/deliver', ...courierAccess, logistics.confirmDelivery);
-router.patch('/logistics/manifests/:manifestId/deliver', ...courierAccess, logistics.confirmDelivery);
+// Endpoint serah terima & konfirmasi e-POD kurir (mendukung POST dan PATCH + upload multipart)
+router.post('/logistics/manifests/:manifestId/deliver', ...courierAccess, uploadProofImage('photo'), logistics.confirmDelivery);
+router.patch('/logistics/manifests/:manifestId/deliver', ...courierAccess, uploadProofImage('photo'), logistics.confirmDelivery);
+
 
 router.get('/partner/inventory', authenticateToken, authorizeRoles('partner'), reports.getPartnerInventory);
 router.post('/partner/sales', authenticateToken, authorizeRoles('partner'), partner.createPartnerSale);
@@ -85,5 +88,6 @@ router.get('/partner/orders', authenticateToken, authorizeRoles('partner'), repo
 router.post('/partner/claims', authenticateToken, authorizeRoles('partner'), partner.createClaim);
 router.get('/partner/claims', authenticateToken, authorizeRoles('partner'), reports.listClaims);
 router.get('/partner/settlement', authenticateToken, authorizeRoles('partner'), reports.getPartnerSettlement);
+
 
 module.exports = router;
