@@ -73,9 +73,8 @@ router.get('/pos/shifts/:shiftId/sales', ...posAccess, pos.listShiftSales);
 router.post('/pos/sales', ...posAccess, pos.checkout);
 router.post('/pos/spoilage', ...posAccess, pos.reportSpoilage);
 
-// Endpoint unggah foto bukti e-POD multipart via memory buffer
 router.post('/logistics/manifests/:manifestId/deliver', ...courierAccess, uploadProofImage('photo'), logistics.confirmDelivery);
-
+router.patch('/logistics/manifests/:manifestId/deliver', ...courierAccess, uploadProofImage('photo'), logistics.confirmDelivery);
 
 router.get('/partner/inventory', authenticateToken, authorizeRoles('partner'), reports.getPartnerInventory);
 router.post('/partner/sales', authenticateToken, authorizeRoles('partner'), partner.createPartnerSale);
