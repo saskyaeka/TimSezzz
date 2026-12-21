@@ -42,9 +42,9 @@ app.get('/api/health', async (req, res) => {
 });
 
 app.get('/api/debug-sentry', (req, res, next) => {
-  const err = new Error('Uji coba error terkendali Sentry PAOLOTORY Backend (Tugas 7)');
-  return next(err);
+  return next(new Error('Uji coba error terkendali Sentry PAOLOTORY Backend (Tugas 7)'));
 });
+
 
 
 app.use((req, res) => {
