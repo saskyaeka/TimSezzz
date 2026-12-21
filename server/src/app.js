@@ -12,6 +12,7 @@ const authRoutes = require('./routes/authRoutes');
 const operationsRoutes = require('./routes/operationsRoutes');
 
 const app = express();
+app.set('trust proxy', 1); // Jika server berada di belakang proxy, seperti Nginx atau Heroku
 
 app.use(helmet({ crossOriginResourcePolicy: false }));
 app.use(morgan('dev'));
@@ -72,3 +73,12 @@ if (require.main === module) {
 }
 
 module.exports = app;
+
+app.get('/', (req, res) => {
+  res.json({
+    success: true,
+    service: 'PAOLOTORY Enterprise API',
+    status: 'running',
+    health: '/api/health',
+  });
+});
