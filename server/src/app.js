@@ -1,7 +1,8 @@
 const path = require('path');
-require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
+const Sentry = require('./instrument');
 const { validateJwtConfig } = require('./config/jwt');
 validateJwtConfig();
+
 
 const express = require('express');
 const cors = require('cors');
@@ -40,11 +41,21 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
+app.get('/api/debug-sentry', (req, res, next) => {
+  const err = new Error('Uji coba error terkendali Sentry PAOLOTORY Backend (Tugas 7)');
+  return next(err);
+});
+
+
 app.use((req, res) => {
   res.status(404).json({ success: false, message: 'Endpoint tidak ditemukan.' });
 });
 
-app.use((error, req, res, next) => {
+if (process.env.SENTRY_DSN) {
+  Sentry.setupExpressErrorHandler(app);
+}
+
+app.use(async (error, req, res, next) => {
   if (res.headersSent) return next(error);
   if (error.type === 'entity.too.large') {
     return res.status(413).json({ success: false, message: 'Ukuran request terlalu besar.' });
@@ -62,8 +73,13 @@ app.use((error, req, res, next) => {
     return res.status(400).json({ success: false, message: 'Data tidak sesuai dengan relasi atau format yang diminta.' });
   }
   console.error('Kesalahan request tidak tertangani:', error);
+  if (process.env.SENTRY_DSN) {
+    Sentry.captureException(error);
+    await Sentry.flush(2000);
+  }
   return res.status(500).json({ success: false, message: 'Terjadi kesalahan pada server.' });
 });
+
 
 const PORT = Number(process.env.PORT) || 5001;
 if (require.main === module) {
