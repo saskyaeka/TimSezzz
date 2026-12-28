@@ -1,0 +1,21 @@
+{
+  "name": "timsezzz-root",
+  "version": "1.0.0",
+  "scripts": {
+    "dev:server": "npm --prefix server run dev",
+    "start:server": "npm --prefix server start",
+    "dev:client": "npm --prefix client run dev",
+    "build:client": "npm --prefix client run build",
+    "db:setup": "npm --prefix server run db:setup",
+    "db:seed": "npm --prefix server run db:seed",
+    "db:seed:recipes": "npm --prefix server run db:seed:recipes",
+    "db:reset": "npm --prefix server run db:reset",
+    "create:owner": "npm --prefix server run create:owner",
+    "lint:server": "npm --prefix server run lint",
+    "lint:client": "npm --prefix client run lint",
+    "lint": "npm run lint:server && npm run lint:client",
+    "format:check": "npm --prefix server run format:check && npm --prefix client run format:check",
+    "test:server": "npm --prefix server test",
+    "test": "npm --prefix server test"
+  }
+}
