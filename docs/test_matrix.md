@@ -1,6 +1,6 @@
 # Matriks Pengujian Awal (Sprint 1 - Autentikasi & Fondasi Sistem)
 
-Dokumen ini mendefinisikan skenario pengujian awal untuk modul autentikasi pengguna/mitra, kontrol akses berbasis peran (RBAC), dan fondasi kualitas kode sistem.
+Dokumen ini digunakan untuk mendefinisikan skenario pengujian awal untuk modul autentikasi pengguna/mitra, kontrol akses berbasis peran (RBAC), dan fondasi kualitas kode sistem.
 
 | ID Uji | Modul | Skenario Pengujian | Input | Hasil yang Diharapkan | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
