@@ -24,7 +24,7 @@ export default function LoginPage() {
     setServerError('');
     try {
       const result = await authService.login({
-        email: data.email,
+        email: data.email.trim().toLowerCase(),
         password: data.password,
       });
 
