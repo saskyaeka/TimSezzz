@@ -42,11 +42,12 @@ jobs:
             server/package-lock.json
 
       # Setup, Lint, dan Build untuk Sisi Client (Frontend)
-      - name: Install, Lint & Build Client
+      - name: Install, Lint, Test & Build Client
         working-directory: ./client
         run: |
           npm install
           npm run lint
+          npm test
           npm run build
 
       # Setup dan Unit Test untuk Sisi Server (Backend)
